@@ -8,6 +8,7 @@ class StatusBarController: NSObject {
     private var copyToClipboardItem: NSMenuItem!
     private var instantScreenshotsItem: NSMenuItem!
     private var launchAtLoginItem: NSMenuItem!
+    private let broadcaster = StateBroadcast("io.github.seethruhead.screenorganizer")
     
     override init() {
         super.init()
@@ -68,6 +69,7 @@ class StatusBarController: NSObject {
     }
     
     private func startWatching() {
+        broadcaster.publish(["state": "idle"])
         fileWatcher = FileWatcher(
             onProcessingStart: { [weak self] in self?.setProcessing(true) },
             onProcessingComplete: { [weak self] in self?.setProcessing(false) }
@@ -76,6 +78,7 @@ class StatusBarController: NSObject {
     
     private func setProcessing(_ isProcessing: Bool) {
         DispatchQueue.main.async {
+            self.broadcaster.publish(["state": isProcessing ? "processing" : "idle"])
             if let button = self.statusBarItem.button {
                 let name = isProcessing ? "gearshape.fill" : "camera"
                 button.image = NSImage(systemSymbolName: name, accessibilityDescription: "Screen Organizer")
