@@ -10,17 +10,9 @@ mkdir -p build
 
 # Compile Swift files
 swiftc -o build/ScreenOrganizer \
-    ScreenOrganizer/main.swift \
-    ScreenOrganizer/AppDelegate.swift \
-    ScreenOrganizer/StatusBarController.swift \
-    ScreenOrganizer/FileWatcher.swift \
-    ScreenOrganizer/FileProcessor.swift \
-    ScreenOrganizer/DateOrganizer.swift \
-    ScreenOrganizer/Config.swift \
-    ScreenOrganizer/SupportedFormats.swift \
-    ScreenOrganizer/Clipboard.swift \
-    ScreenOrganizer/ScreenshotThumbnail.swift \
+    ScreenOrganizer/*.swift \
     -framework Cocoa \
+    -Xlinker -weak_framework -Xlinker FoundationModels \
     -target "$(uname -m)-apple-macos11.0"
 
 # Create app bundle

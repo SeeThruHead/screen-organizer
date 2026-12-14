@@ -9,10 +9,12 @@ struct Config {
     let organizeByDate: Bool
     let videoCodec: VideoCodec
     let copyToClipboard: Bool
+    let aiNaming: Bool
     
     init(screenshotsFolder: String, screenRecordingsFolder: String,
          videoQuality: QualityLevel, imageQuality: QualityLevel,
-         organizeByDate: Bool, videoCodec: VideoCodec = .h264, copyToClipboard: Bool = true) {
+         organizeByDate: Bool, videoCodec: VideoCodec = .h264, copyToClipboard: Bool = true,
+         aiNaming: Bool = true) {
         self.screenshotsFolder = screenshotsFolder
         self.screenRecordingsFolder = screenRecordingsFolder
         self.videoQuality = videoQuality
@@ -20,6 +22,7 @@ struct Config {
         self.organizeByDate = organizeByDate
         self.videoCodec = videoCodec
         self.copyToClipboard = copyToClipboard
+        self.aiNaming = aiNaming
     }
     
     enum VideoCodec: String, CaseIterable {
@@ -76,6 +79,7 @@ struct Config {
             self.organizeByDate = parsed.organizeByDate
             self.videoCodec = parsed.videoCodec
             self.copyToClipboard = parsed.copyToClipboard
+            self.aiNaming = parsed.aiNaming
         } else {
             self.screenshotsFolder = "screenshots"
             self.screenRecordingsFolder = "screen-recordings"
@@ -84,6 +88,7 @@ struct Config {
             self.organizeByDate = false
             self.videoCodec = .h264
             self.copyToClipboard = true
+            self.aiNaming = true
             Config.createDefaultConfig(at: configPath)
         }
     }
@@ -96,6 +101,7 @@ struct Config {
         var organizeByDate = false
         var videoCodec = VideoCodec.h264
         var copyToClipboard = true
+        var aiNaming = true
         
         for line in configString.components(separatedBy: .newlines) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -115,6 +121,7 @@ struct Config {
             case "organizeByDate": organizeByDate = value == "true"
             case "videoCodec": videoCodec = VideoCodec(rawValue: value) ?? .h264
             case "copyToClipboard": copyToClipboard = value != "false"
+            case "aiNaming": aiNaming = value != "false"
             default: break
             }
         }
@@ -122,7 +129,7 @@ struct Config {
         return Config(screenshotsFolder: screenshotsFolder, screenRecordingsFolder: screenRecordingsFolder,
                       videoQuality: videoQuality, imageQuality: imageQuality,
                       organizeByDate: organizeByDate, videoCodec: videoCodec,
-                      copyToClipboard: copyToClipboard)
+                      copyToClipboard: copyToClipboard, aiNaming: aiNaming)
     }
     
     private static func createDefaultConfig(at url: URL) {
@@ -143,6 +150,9 @@ organizeByDate=false
 
 # Put each processed capture on the clipboard (file, path and image in one item)
 copyToClipboard=true
+
+# Add an on-device AI description after the timestamp in screenshot names (nothing leaves the Mac)
+aiNaming=true
 """
         let configDir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)

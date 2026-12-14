@@ -7,6 +7,7 @@ class StatusBarController: NSObject {
     private var organizeByDateItem: NSMenuItem!
     private var copyToClipboardItem: NSMenuItem!
     private var instantScreenshotsItem: NSMenuItem!
+    private var aiNamingItem: NSMenuItem!
     private var launchAtLoginItem: NSMenuItem!
     private let broadcaster = StateBroadcast("io.github.seethruhead.screenorganizer")
     
@@ -48,6 +49,10 @@ class StatusBarController: NSObject {
         instantScreenshotsItem = menuItem("Instant Screenshots (skip 5s thumbnail)", action: #selector(toggleInstantScreenshots))
         instantScreenshotsItem.state = ScreenshotThumbnail.isEnabled ? .off : .on
         menu.addItem(instantScreenshotsItem)
+
+        aiNamingItem = menuItem("Name Screenshots with On-Device AI", action: #selector(toggleAINaming))
+        aiNamingItem.state = Config.shared.aiNaming ? .on : .off
+        menu.addItem(aiNamingItem)
 
         menu.addItem(NSMenuItem.separator())
         
@@ -119,13 +124,27 @@ class StatusBarController: NSObject {
                     imageQuality: Config.shared.imageQuality.rawValue,
                     videoCodec: Config.shared.videoCodec.rawValue,
                     organizeByDate: Config.shared.organizeByDate,
-                    copyToClipboard: newValue)
+                    copyToClipboard: newValue,
+                    aiNaming: Config.shared.aiNaming)
     }
     
     @objc private func toggleInstantScreenshots() {
         let instant = ScreenshotThumbnail.isEnabled
         ScreenshotThumbnail.setEnabled(!instant)
         instantScreenshotsItem.state = instant ? .on : .off
+    }
+
+    @objc private func toggleAINaming() {
+        let newValue = !Config.shared.aiNaming
+        aiNamingItem.state = newValue ? .on : .off
+        writeConfig(screenshotsFolder: Config.shared.screenshotsFolder,
+                    recordingsFolder: Config.shared.screenRecordingsFolder,
+                    videoQuality: Config.shared.videoQuality.rawValue,
+                    imageQuality: Config.shared.imageQuality.rawValue,
+                    videoCodec: Config.shared.videoCodec.rawValue,
+                    organizeByDate: Config.shared.organizeByDate,
+                    copyToClipboard: Config.shared.copyToClipboard,
+                    aiNaming: newValue)
     }
 
     @objc private func showSettings() {
@@ -201,7 +220,8 @@ class StatusBarController: NSObject {
         writeConfig(screenshotsFolder: screenshotsFolder, recordingsFolder: recordingsFolder,
                     videoQuality: videoQuality, imageQuality: imageQuality,
                     videoCodec: videoCodec, organizeByDate: Config.shared.organizeByDate,
-                    copyToClipboard: Config.shared.copyToClipboard)
+                    copyToClipboard: Config.shared.copyToClipboard,
+                    aiNaming: Config.shared.aiNaming)
     }
     
     private func saveCurrentConfig(organizeByDate: Bool) {
@@ -211,12 +231,14 @@ class StatusBarController: NSObject {
                     imageQuality: Config.shared.imageQuality.rawValue,
                     videoCodec: Config.shared.videoCodec.rawValue,
                     organizeByDate: organizeByDate,
-                    copyToClipboard: Config.shared.copyToClipboard)
+                    copyToClipboard: Config.shared.copyToClipboard,
+                    aiNaming: Config.shared.aiNaming)
     }
     
     private func writeConfig(screenshotsFolder: String, recordingsFolder: String,
                              videoQuality: String, imageQuality: String,
-                             videoCodec: String, organizeByDate: Bool, copyToClipboard: Bool) {
+                             videoCodec: String, organizeByDate: Bool, copyToClipboard: Bool,
+                             aiNaming: Bool) {
         let content = """
 # Screen Organizer Configuration
 screenshotsFolder=\(screenshotsFolder)
@@ -234,6 +256,9 @@ organizeByDate=\(organizeByDate)
 
 # Put each processed capture on the clipboard (file, path and image in one item)
 copyToClipboard=\(copyToClipboard)
+
+# Add an on-device AI description after the timestamp in screenshot names (nothing leaves the Mac)
+aiNaming=\(aiNaming)
 """
         let configPath = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config/screenorganizer")

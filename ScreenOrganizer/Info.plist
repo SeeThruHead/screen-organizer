@@ -26,5 +26,26 @@
     <false/>
     <key>SMLoginItemSetEnabledKey</key>
     <true/>
+    <key>NSServices</key>
+    <array>
+        <dict>
+            <key>NSMenuItem</key>
+            <dict>
+                <key>default</key>
+                <string>Rename with Screen Organizer</string>
+            </dict>
+            <key>NSMessage</key>
+            <string>renameWithDescription</string>
+            <key>NSPortName</key>
+            <string>$(EXECUTABLE_NAME)</string>
+            <key>NSRequiredContext</key>
+            <dict/>
+            <key>NSSendFileTypes</key>
+            <array>
+                <string>public.image</string>
+                <string>com.adobe.pdf</string>
+            </array>
+        </dict>
+    </array>
 </dict>
 </plist>

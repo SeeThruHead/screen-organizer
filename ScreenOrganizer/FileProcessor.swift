@@ -1,7 +1,9 @@
 import Foundation
 
 class FileProcessor {
-    
+
+    static let namingBudget = DispatchTimeInterval.seconds(3)
+
     private let ffmpegPath: String
     private let magickPath: String
     private let dateFormatter: DateFormatter
@@ -48,7 +50,7 @@ class FileProcessor {
     func processVideoFile(_ fileURL: URL) {
         let dir = outputDir(for: fileURL, in: Config.shared.screenRecordingsFolderURL)
         let baseName = FileProcessor.plainName(fileURL) + FileWatcher.processedSuffix + ".mp4"
-        let outputURL = uniqueURL(for: dir.appendingPathComponent(baseName))
+        let outputURL = FileProcessor.uniqueURL(for: dir.appendingPathComponent(baseName))
         
         print("Compressing video: \(fileURL.lastPathComponent) → \(outputURL.lastPathComponent)")
         
@@ -69,7 +71,7 @@ class FileProcessor {
             Clipboard.copyIfEnabled(outputURL)
             print("Done: \(outputURL.lastPathComponent)")
         } else {
-            let fallbackURL = uniqueURL(for: dir.appendingPathComponent(FileProcessor.plainName(fileURL) + "." + fileURL.pathExtension))
+            let fallbackURL = FileProcessor.uniqueURL(for: dir.appendingPathComponent(FileProcessor.plainName(fileURL) + "." + fileURL.pathExtension))
             try? FileManager.default.moveItem(at: fileURL, to: fallbackURL)
             Clipboard.copyIfEnabled(fallbackURL)
             print("Moved (no compression): \(fileURL.lastPathComponent)")
@@ -78,33 +80,35 @@ class FileProcessor {
     
     func processImageFile(_ fileURL: URL) {
         let dir = outputDir(for: fileURL, in: Config.shared.screenshotsFolderURL)
-        
-        let targetName = FileProcessor.plainName(fileURL) + FileWatcher.processedSuffix + ".jpg"
-        
-        let finalURL = uniqueURL(for: dir.appendingPathComponent(targetName))
-        let tempURL = fileURL.deletingLastPathComponent().appendingPathComponent(".\(finalURL.lastPathComponent).tmp")
-        
-        print("Compressing image: \(fileURL.lastPathComponent) → \(finalURL.lastPathComponent)")
-        
+        let pendingDescription = Config.shared.aiNaming ? PendingDescription(of: fileURL, within: FileProcessor.namingBudget) : nil
+
+        let plainTargetName = FileProcessor.plainName(fileURL) + FileWatcher.processedSuffix
+        let tempURL = fileURL.deletingLastPathComponent().appendingPathComponent(".\(plainTargetName).jpg.tmp")
+
+        print("Compressing image: \(fileURL.lastPathComponent)")
+
         let args = [
             magickPath, fileURL.path,
             "-strip",
             "-quality", Config.shared.imageQuality.jpegQuality,
             "jpg:" + tempURL.path
         ]
-        
+
         if runCommand(args) {
+            let chosen = pendingDescription?.result
+            let targetName = DescribedName.baseName(for: plainTargetName, describedAs: chosen?.description, processedSuffix: FileWatcher.processedSuffix)
+            let finalURL = FileProcessor.uniqueURL(for: dir.appendingPathComponent(targetName + ".jpg"))
             try? FileManager.default.removeItem(at: fileURL)
             try? FileManager.default.moveItem(at: tempURL, to: finalURL)
             Clipboard.copyIfEnabled(finalURL)
-            print("Compressed: \(finalURL.lastPathComponent)")
+            print("Compressed (\(chosen?.source.rawValue ?? "plain name")): \(finalURL.lastPathComponent)")
         } else {
             try? FileManager.default.removeItem(at: tempURL)
             print("Image compression failed: \(fileURL.lastPathComponent)")
         }
     }
     
-    private func uniqueURL(for url: URL) -> URL {
+    static func uniqueURL(for url: URL) -> URL {
         let fm = FileManager.default
         guard fm.fileExists(atPath: url.path) else { return url }
         
